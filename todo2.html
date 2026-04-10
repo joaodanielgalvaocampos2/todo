@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>To-Do Focus | UX & Produtividade Permanente</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&family=Playfair+Display:ital,wght@0,600;1,400&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --bg-canvas: #f8f9fa;
+            --postit-work: #fdf2f0;
+            --postit-study: #f0f4fd;
+            --postit-daily: #fdfdf0;
+            --text-dark: #1a1a1a;
+        }
+
+        body { font-family: 'Inter', sans-serif; background-color: var(--bg-canvas); color: var(--text-dark); font-weight: 300; }
+        h2, h3, h5, .modal-title { font-family: 'Playfair Display', serif; font-weight: 600; }
+
+        .screen { display: none; animation: fadeIn 0.5s ease; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        .postit-card {
+            border: none; padding: 25px; margin-bottom: 20px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.04);
+            transition: all 0.4s ease; cursor: pointer;
+            background-color: #fff; border-radius: 2px;
+            min-height: 200px; display: flex; flex-direction: column;
+        }
+        .postit-card:hover { transform: translateY(-5px); box-shadow: 0 10px 20px rgba(0,0,0,0.08); }
+        .cat-trabalho { border-top: 4px solid #d4a373; background-color: var(--postit-work); }
+        .cat-estudo { border-top: 4px solid #a5a5a5; background-color: var(--postit-study); }
+        .cat-diario { border-top: 4px solid #e9edc9; background-color: var(--postit-daily); }
+
+        .auth-box { 
+            background: #fff; padding: 40px; width: 100%; max-width: 450px;
+            margin: 5vh auto; box-shadow: 0 20px 50px rgba(0,0,0,0.05); border-radius: 4px;
+        }
+
+        .recovery-overlay {
+            display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(255,255,255,0.9); z-index: 1050; align-items: center; justify-content: center;
+        }
+
+        .detail-text-full { font-family: 'Playfair Display', serif; font-style: italic; font-size: 1.2rem; line-height: 1.8; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    
+    <div id="login-screen" class="screen" style="display: flex; align-items: center; height: 100vh;">
+        <div class="auth-box text-center shadow-sm">
+            <h2 class="mb-4">To-Do Focus</h2>
+            <input type="text" id="l-user" class="form-control mb-3" placeholder="E-mail ou Usuário">
+            <div class="input-group mb-2">
+                <input type="password" id="l-pass" class="form-control" placeholder="Senha">
+                <span class="input-group-text" style="cursor:pointer" onclick="togglePass('l-pass')"><i class="bi bi-eye"></i></span>
+            </div>
+            <div class="text-end mb-4">
+                <a href="#" class="small text-muted text-decoration-none" onclick="showRecovery()">Esqueci minha senha</a>
+            </div>
+            <button class="btn btn-dark w-100 mb-3" onclick="doLogin()">ENTRAR</button>
+            <p class="small">Novo aqui? <a href="#" onclick="showScreen('register-screen')">Crie sua conta</a></p>
+            
+            <div id="auto-recovery" class="alert alert-info small mt-3" style="display:none">
+                Parece que você esqueceu a senha. <a href="#" onclick="showRecovery()">Deseja recuperar agora?</a>
+            </div>
+        </div>
+    </div>
+
+    <div id="register-screen" class="screen">
+        <div class="auth-box shadow-sm">
+            <h3 class="text-center mb-4">Criar Conta</h3>
+            <div class="row g-2">
+                <div class="col-12 mb-2"><input type="text" id="r-nome" class="form-control" placeholder="Nome Completo"></div>
+                <div class="col-12 mb-2"><input type="email" id="r-email" class="form-control" placeholder="E-mail"></div>
+                <div class="col-md-6 mb-2">
+                    <div class="input-group">
+                        <input type="password" id="r-pass" class="form-control" placeholder="Senha">
+                        <span class="input-group-text" style="cursor:pointer" onclick="togglePass('r-pass')"><i class="bi bi-eye"></i></span>
+                    </div>
+                </div>
+                <div class="col-md-6 mb-2"><input type="text" id="r-cel" class="form-control" placeholder="Celular"></div>
+                <div class="col-12 mb-3"><input type="text" id="r-cpf" class="form-control" placeholder="CPF"></div>
+            </div>
+            <button class="btn btn-dark w-100 mb-3" onclick="doRegister()">CADASTRAR E ENTRAR</button>
+            <center><a href="#" class="small text-muted" onclick="showScreen('login-screen')">Já tenho conta</a></center>
+        </div>
+    </div>
+
+    <div id="dashboard-screen" class="screen" style="padding-top: 50px;">
+        <div class="d-flex justify-content-between align-items-center mb-5">
+            <h2 class="mb-0">Olá, <span id="user-display-name"></span> 🚀</h2>
+            <button class="btn btn-outline-danger btn-sm" onclick="logout()">Sair</button>
+        </div>
+
+        <div class="card p-4 border-0 shadow-sm mb-4">
+            <div class="row text-center">
+                <div class="col-4"> <h4 id="stat-total">0</h4> <small class="text-muted">Total</small> </div>
+                <div class="col-4 border-start border-end"> <h4 id="stat-done">0</h4> <small class="text-muted">Concluídas</small> </div>
+                <div class="col-4"> <h4 id="stat-percent">0%</h4> <small class="text-muted">Eficiência</small> </div>
+            </div>
+            <div class="progress mt-3" style="height: 6px;">
+                <div id="progress-bar" class="progress-bar bg-success" style="width: 0%"></div>
+            </div>
+        </div>
+
+        <div class="card p-4 border-0 shadow-sm mb-5">
+            <div class="row g-3">
+                <div class="col-md-3"><input type="text" id="t-name" class="form-control" placeholder="Tarefa"></div>
+                <div class="col-md-4"><input type="text" id="t-desc" class="form-control" placeholder="Notas, Links e Detalhes..."></div>
+                <div class="col-md-3"><input type="datetime-local" id="t-date" class="form-control"></div>
+                <div class="col-md-2">
+                    <select id="t-cat" class="form-select">
+                        <option value="diario">Diário</option>
+                        <option value="trabalho">Trabalho</option>
+                        <option value="estudo">Estudo</option>
+                    </select>
+                </div>
+                <div class="col-12"><button class="btn btn-dark w-100" onclick="addTask()">SALVAR TAREFA</button></div>
+            </div>
+        </div>
+
+        <div id="task-grid" class="row"></div>
+    </div>
+</div>
+
+<div id="recovery-modal" class="recovery-overlay">
+    <div class="auth-box text-center shadow-lg">
+        <h4>Recuperar Senha</h4>
+        <p class="text-muted small">Insira seu e-mail ou celular de cadastro.</p>
+        <input type="text" class="form-control mb-3" placeholder="E-mail ou Celular">
+        <button class="btn btn-dark w-100 mb-2" onclick="showFeedback()">ENVIAR LINK</button>
+        <button class="btn btn-link btn-sm text-muted" onclick="hideRecovery()">Cancelar</button>
+        <div id="recovery-feedback" class="mt-3" style="display:none">
+            <i class="bi bi-mailbox2 h2 text-primary"></i>
+            <p class="small fw-bold">Confira sua caixa de entrada!</p>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    let tasks = JSON.parse(localStorage.getItem('tasks')) || [];
+    let users = JSON.parse(localStorage.getItem('users')) || [];
+    let loginErrors = 0;
+
+    function showScreen(id) {
+        document.querySelectorAll('.screen').forEach(s => s.style.display = 'none');
+        document.getElementById(id).style.display = id === 'login-screen' ? 'flex' : 'block';
+    }
+
+    function togglePass(id) {
+        const input = document.getElementById(id);
+        input.type = input.type === 'password' ? 'text' : 'password';
+    }
+
+    function doRegister() {
+        const nome = document.getElementById('r-nome').value;
+        const email = document.getElementById('r-email').value;
+        const pass = document.getElementById('r-pass').value;
+        const cel = document.getElementById('r-cel').value;
+        const cpf = document.getElementById('r-cpf').value;
+
+        if(!nome || !email || !pass) return alert("Preencha os campos obrigatórios.");
+
+        const newUser = { nome, email, pass, cel, cpf };
+        users.push(newUser);
+        localStorage.setItem('users', JSON.stringify(users));
+        
+        localStorage.setItem('currentUser', JSON.stringify(newUser));
+        alert("Conta criada com sucesso!");
+        initDashboard();
+    }
+
+    function doLogin() {
+        const u = document.getElementById('l-user').value;
+        const p = document.getElementById('l-pass').value;
+
+        const user = users.find(x => (x.email === u || x.nome === u) && x.pass === p);
+
+        if(user) {
+            localStorage.setItem('currentUser', JSON.stringify(user));
+            initDashboard();
+        } else if(u === 'admin' && p === '1234') { // Login de teste
+            localStorage.setItem('currentUser', JSON.stringify({nome: 'Administrador'}));
+            initDashboard();
+        } else {
+            loginErrors++;
+            alert("Usuário ou senha incorretos.");
+            if(loginErrors >= 3) document.getElementById('auto-recovery').style.display = 'block';
+        }
+    }
+
+    function initDashboard() {
+        const user = JSON.parse(localStorage.getItem('currentUser'));
+        document.getElementById('user-display-name').innerText = user.nome;
+        showScreen('dashboard-screen');
+        render();
+        startNotificationCheck();
+    }
+
+    function logout() {
+        localStorage.removeItem('currentUser');
+        location.reload();
+    }
+
+    function addTask() {
+        const name = document.getElementById('t-name').value;
+        const desc = document.getElementById('t-desc').value;
+        const date = document.getElementById('t-date').value;
+        const cat = document.getElementById('t-cat').value;
+        if(!name) return;
+
+        tasks.push({ id: Date.now(), name, desc, date, cat, done: false, notified: false });
+        localStorage.setItem('tasks', JSON.stringify(tasks));
+        render();
+        document.getElementById('t-name').value = '';
+        document.getElementById('t-desc').value = '';
+    }
+
+    function render() {
+        const grid = document.getElementById('task-grid');
+        grid.innerHTML = '';
+        tasks.forEach(t => {
+            grid.innerHTML += `
+                <div class="col-md-4 mb-4">
+                    <div class="postit-card cat-${t.cat} ${t.done ? 'opacity-50' : ''}">
+                        <div class="d-flex justify-content-between mb-2">
+                            <span class="badge bg-dark small" style="font-size:0.6rem">${t.cat.toUpperCase()}</span>
+                            <small class="text-muted">${t.date ? new Date(t.date).toLocaleString() : ''}</small>
+                        </div>
+                        <h5 class="${t.done ? 'text-decoration-line-through' : ''}">${t.name}</h5>
+                        <p class="small text-muted flex-grow-1">${t.desc}</p>
+                        <div class="d-flex justify-content-end gap-3 mt-2">
+                            <i class="bi bi-trash text-danger" onclick="deleteTask(${t.id})"></i>
+                            <i class="bi ${t.done ? 'bi-check-circle-fill text-success' : 'bi-circle'}" onclick="toggleTask(${t.id})"></i>
+                        </div>
+                    </div>
+                </div>`;
+        });
+        updateStats();
+    }
+
+    function updateStats() {
+        const total = tasks.length;
+        const done = tasks.filter(t => t.done).length;
+        const p = total ? Math.round((done/total)*100) : 0;
+        document.getElementById('stat-total').innerText = total;
+        document.getElementById('stat-done').innerText = done;
+        document.getElementById('stat-percent').innerText = p + "%";
+        document.getElementById('progress-bar').style.width = p + "%";
+    }
+
+    function deleteTask(id) { 
+        tasks = tasks.filter(t => t.id !== id); 
+        localStorage.setItem('tasks', JSON.stringify(tasks));
+        render(); 
+    }
+    
+    function toggleTask(id) { 
+        const t = tasks.find(x => x.id === id); 
+        t.done = !t.done; 
+        localStorage.setItem('tasks', JSON.stringify(tasks));
+        render(); 
+    }
+
+    function startNotificationCheck() {
+        setInterval(() => {
+            const now = new Date().getTime();
+            tasks.forEach(t => {
+                if(t.date && !t.notified && !t.done) {
+                    if(now >= new Date(t.date).getTime()) {
+                        alert(`⏰ NOTIFICAÇÃO: Hora de realizar: ${t.name}`);
+                        t.notified = true;
+                        localStorage.setItem('tasks', JSON.stringify(tasks));
+                    }
+                }
+            });
+        }, 10000);
+    }
+
+    // Verifica se já está logado ao abrir
+    if(localStorage.getItem('currentUser')) {
+        initDashboard();
+    } else {
+        showScreen('login-screen');
+    }
+
+    function showRecovery() { document.getElementById('recovery-modal').style.display = 'flex'; }
+    function hideRecovery() { document.getElementById('recovery-modal').style.display = 'none'; }
+    function showFeedback() { document.getElementById('recovery-feedback').style.display = 'block'; }
+</script>
+</body>
+</html>
